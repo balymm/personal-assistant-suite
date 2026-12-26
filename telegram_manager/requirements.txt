@@ -1,0 +1,8 @@
+# Telegram API Client
+telethon>=1.36.0
+
+# OpenAI API (для AI-анализа задач)
+openai>=1.0.0
+
+# Конфигурация через .env файл
+python-dotenv>=1.0.0

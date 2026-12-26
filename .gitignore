@@ -1,0 +1,28 @@
+# secrets and local env
+.env
+.env.*
+!.env.example
+
+# Telegram / Slack sessions and runtime state
+*.session
+*.session-journal
+state.json
+state.json.bak
+processed_msgs.json
+task_notifications.json
+dashboard_msg_id.txt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node / Vite
+node_modules/
+dist/
+
+# logs and OS junk
+*.log
+.DS_Store
+Thumbs.db
