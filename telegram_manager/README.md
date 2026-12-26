@@ -1,26 +1,26 @@
 # 🤖 Telegram Userbot — Work Assistant
 
-Userbot на базе **Telethon** + **OpenAI**, который следит за входящими сообщениями, расставляет приоритеты и обнаруживает задачи. Все уведомления приходят в отдельный служебный канал прямо в Telegram.
+A userbot built on **Telethon** and **OpenAI**. It watches incoming messages, sets priorities and detects tasks. All notifications go to a separate service channel inside Telegram.
 
 ---
 
-## Возможности
+## Features
 
-- **Автоматическое сканирование** — периодически проверяет входящие сообщения во всех диалогах
-- **Приоритизация чатов** — оценивает каждое непрочитанное сообщение и расставляет приоритеты (1-5)
-- **Task Detection** — распознаёт поручения и задачи (через AI или эвристику), сохраняет краткое описание
-- **Batch-уведомления** — группирует несколько найденных задач в одно сообщение с нумерацией
-- **Быстрое закрытие задач** — просто ответьте на уведомление: `done 1`, `ready 2`, `готово 3` и т.д.
-- **Dashboard** — живое сообщение в служебном канале, обновляется автоматически при изменении состояния
-- **AI-анализ** — через OpenAI GPT-4o-mini (или эвристика без API-ключа)
-- **Команды** — `/tasks`, `/taskdone`, `/done`, `/stats`, `/clear`, `/scan`
-- **Приватность** — тексты сообщений нигде не пишутся, только метаданные
+- **Automatic scanning** — periodically checks incoming messages across all dialogs
+- **Chat prioritization** — scores each unread message and assigns a priority (1–5)
+- **Task detection** — recognizes requests and tasks (via AI or heuristics) and stores a short description
+- **Batch notifications** — groups several new tasks into one numbered message
+- **Quick closing** — reply to a notification with `done 1`, `ready 2`, `готово 3`, etc.
+- **Dashboard** — a live message in the service channel, updated automatically when the state changes
+- **AI analysis** — OpenAI GPT-4o-mini (or heuristics without an API key)
+- **Commands** — `/tasks`, `/taskdone`, `/done`, `/stats`, `/clear`, `/scan`
+- **Privacy** — message text is never written to disk, only metadata
 
 ---
 
-## Установка
+## Installation
 
-**Требования:** Python 3.11+
+**Requirements:** Python 3.11+
 
 ```bash
 pip install -r requirements.txt
@@ -28,9 +28,9 @@ pip install -r requirements.txt
 
 ---
 
-## Настройка
+## Configuration
 
-Создайте файл `.env` рядом со скриптом:
+Create a `.env` file next to the script:
 
 ```env
 API_ID=12345678
@@ -38,75 +38,75 @@ API_HASH=your_api_hash_here
 OPENAI_KEY=your_openai_key_here
 ```
 
-### Где взять API_ID и API_HASH
+### Where to get API_ID and API_HASH
 
-1. Зайдите на [my.telegram.org](https://my.telegram.org)
-2. Войдите своим номером телефона
-3. Перейдите в **API development tools**
-4. Создайте приложение — получите `api_id` и `api_hash`
+1. Go to [my.telegram.org](https://my.telegram.org)
+2. Log in with your phone number
+3. Open **API development tools**
+4. Create an application and get `api_id` and `api_hash`
 
-### Дополнительные параметры .env (опционально)
+### Extra .env parameters (optional)
 
-| Параметр | По умолчанию | Описание |
+| Parameter | Default | Description |
 |---|---|---|
-| `SESSION` | `my_session` | Имя файла сессии Telethon |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Модель OpenAI |
-| `USE_AI` | `false` | Включить AI-анализ (`true`/`false`) |
-| `DRY_RUN` | `false` | Тестовый режим: state не пишется на диск (`true`/`false`) |
-| `DIALOGS_LIMIT` | `200` | Максимум диалогов для сканирования |
-| `MAX_AI_CALLS_PER_RUN` | `50` | Лимит обращений к OpenAI за один запуск скана |
-| `RESCAN_INTERVAL` | `300` | Интервал автоматического пересканирования (секунды) |
-| `DASHBOARD_UPDATE_INTERVAL` | `8` | Максимальный интервал обновления dashboard (секунды) |
-| `DASHBOARD_DEBOUNCE_SEC` | `2` | Задержка дебаунса перед обновлением dashboard (секунды) |
-| `SERVICE_CHAT_TITLE` | `🤖 Work Assistant` | Название служебного канала для уведомлений |
-| `DASHBOARD_TOP_N` | `10` | Максимум pending чатов в dashboard |
-| `BURST_LIMIT` | `50` | Лимит сообщений в "burst" режиме |
+| `SESSION` | `my_session` | Telethon session file name |
+| `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model |
+| `USE_AI` | `false` | Enable AI analysis (`true`/`false`) |
+| `DRY_RUN` | `false` | Test mode: state is not written to disk (`true`/`false`) |
+| `DIALOGS_LIMIT` | `200` | Maximum number of dialogs to scan |
+| `MAX_AI_CALLS_PER_RUN` | `50` | Limit of OpenAI calls per scan run |
+| `RESCAN_INTERVAL` | `300` | Automatic rescan interval (seconds) |
+| `DASHBOARD_UPDATE_INTERVAL` | `8` | Maximum interval between dashboard updates (seconds) |
+| `DASHBOARD_DEBOUNCE_SEC` | `2` | Debounce delay before updating the dashboard (seconds) |
+| `SERVICE_CHAT_TITLE` | `🤖 Work Assistant` | Name of the service channel for notifications |
+| `DASHBOARD_TOP_N` | `10` | Maximum number of pending chats shown in the dashboard |
+| `BURST_LIMIT` | `50` | Message limit in "burst" mode |
 
 ---
 
-## Запуск
+## Running
 
 ```bash
-# Обычный запуск
+# Normal start
 python bot.py
 
-# Тестовый режим — state.json не пишется на диск, только логируется
+# Test mode: state.json is not written to disk, only logged
 python bot.py --dry-run
 ```
 
-При первом запуске Telethon попросит ввести номер телефона и код подтверждения — это стандартная авторизация пользователя. Сессия сохраняется в `my_session.session` и в следующий раз авторизация не требуется.
+On the first run, Telethon asks for your phone number and the confirmation code. This is standard user authorization. The session is saved to `my_session.session`, so you will not need to log in again.
 
-**При запуске бот:**
-1. Инициализирует служебный канал (создаёт если его нет)
-2. Отправляет приветственное сообщение
-3. Создаёт/обновляет Dashboard
-4. Запускает фоновые задачи: сканирование диалогов и обновление dashboard
-5. Начинает слушать входящие сообщения и reply на уведомления
-
----
-
-## Служебный канал
-
-При запуске бот автоматически найдёт или создаст приватный канал с названием из `SERVICE_CHAT_TITLE`. Туда приходят:
-
-- 📊 **Dashboard** — живая сводка приоритетов и найденных задач (обновляется при изменении состояния)
-  - Отображает топ-10 pending чатов с цветовыми индикаторами срочности (🔴 срочно, 🟡 средне, ⚪ низко)
-  - Отображает все найденные задачи с источниками
-  - Одно сообщение, редактируется по мере изменения состояния
-
-- 📌 **Уведомления о новых задачах**
-  - Если обнаружена одна новая задача → отправляется одиночное уведомление
-  - Если обнаружено несколько новых задач → отправляется одно batch-уведомление со списком
-  - Каждой задаче присваивается номер для закрытия через reply (`done 1`, `done 2` и т.д.)
-  - После закрытия задачи batch-уведомление обновляется или удаляется
+**On start, the bot:**
+1. Creates the service channel if it does not exist
+2. Sends a welcome message
+3. Creates or updates the dashboard
+4. Starts background tasks: dialog scanning and dashboard updates
+5. Starts listening for incoming messages and replies to notifications
 
 ---
 
-## Закрытие задач
+## Service channel
 
-### Через reply на уведомление (рекомендуется)
+On start, the bot finds or creates a private channel named by `SERVICE_CHAT_TITLE`. It receives:
 
-Когда бот отправит уведомление о новой задаче, просто ответьте одним из:
+- 📊 **Dashboard**: a live summary of priorities and found tasks (updated when the state changes)
+  - Shows the top 10 pending chats with urgency indicators (🔴 urgent, 🟡 medium, ⚪ low)
+  - Shows all found tasks with their sources
+  - One message, edited as the state changes
+
+- 📌 **New task notifications**
+  - One new task → a single notification
+  - Several new tasks → one batch notification with a list
+  - Each task gets a number for closing it by reply (`done 1`, `done 2`, etc.)
+  - After a task is closed, the batch notification is updated or deleted
+
+---
+
+## Closing tasks
+
+### By replying to a notification (recommended)
+
+When the bot sends a notification about a new task, reply with one of:
 
 ```
 done 1
@@ -121,47 +121,47 @@ OK
 *
 ```
 
-Бот автоматически закроет соответствующую задачу из списка и обновит Dashboard.
+The bot closes the matching task in the list and updates the dashboard.
 
-### Через команды
+### By commands
 
-Отправьте команду **себе** или **в служебный канал**:
+Send the command **to yourself** or **in the service channel**:
 
-| Команда | Описание |
+| Command | Description |
 |---|---|
-| `/tasks` | Список найденных задач с номерами и источниками |
-| `/taskdone <номер>` | Удалить задачу из списка (например `/taskdone 2`) |
-| `/done <имя>` | Снять чат с ожидания по названию (например `/done Иван`) |
-| `/stats` | Статистика: pending, задачи, AI-вызовы, кэш, топ-5 по приоритету |
-| `/clear` | Очистить весь список pending (внимание!) |
-| `/scan` | Запустить внеплановое сканирование диалогов |
+| `/tasks` | List of found tasks with numbers and sources |
+| `/taskdone <number>` | Remove a task from the list (for example `/taskdone 2`) |
+| `/done <name>` | Remove a chat from pending by its name (for example `/done Ivan`) |
+| `/stats` | Statistics: pending, tasks, AI calls, cache, top 5 by priority |
+| `/clear` | Clear the whole pending list (careful!) |
+| `/scan` | Start an extra scan of dialogs |
 
 ---
 
-## Файлы
+## Files
 
-| Файл | Описание |
+| File | Description |
 |---|---|
-| `bot.py` | Основной скрипт (userbot логика) |
-| `.env` | Секреты и конфигурация (не коммитить!) |
-| `my_session.session` | Сессия Telethon (создаётся автоматически при первом запуске) |
-| `state.json` | Текущее состояние: pending чаты и найденные задачи (только метаданные) |
-| `state.json.bak` | Резервная копия state.json |
-| `processed_msgs.json` | Список обработанных сообщений (только их ID для дедупликации) |
-| `dashboard_msg_id.txt` | ID текущего dashboard-сообщения (для правки вместо пересоздания) |
+| `bot.py` | Main script (userbot logic) |
+| `.env` | Secrets and configuration (do not commit!) |
+| `my_session.session` | Telethon session (created automatically on first run) |
+| `state.json` | Current state: pending chats and found tasks (metadata only) |
+| `state.json.bak` | Backup of `state.json` |
+| `processed_msgs.json` | List of processed messages (only their IDs, for deduplication) |
+| `dashboard_msg_id.txt` | ID of the current dashboard message (so it is edited instead of recreated) |
 
 ---
 
-## Приватность
+## Privacy
 
-Бот **не сохраняет тексты сообщений** ни в каком файле:
+The bot **does not store message text** in any file:
 
-- `state.json` хранит только `chat_id`, `msg_id`, имя чата, приоритет, временну́ю метку и краткое AI-описание задачи
-- AI-кэш хранит `SHA256(текст) → результат` — сам текст в кэш не попадает
-- После анализа текст сообщения немедленно освобождается из памяти
+- `state.json` keeps only `chat_id`, `msg_id`, chat name, priority, timestamp and a short AI task description
+- The AI cache stores `SHA256(text) → result`, so the text itself never goes into the cache
+- After analysis, the message text is released from memory right away
 
 ---
 
-## Остановка
+## Stopping
 
-`Ctrl+C` — бот корректно завершится: отменит фоновые задачи, сохранит состояние и обновит dashboard-сообщение.
+`Ctrl+C` — the bot exits cleanly: it cancels background tasks, saves the state and updates the dashboard message.

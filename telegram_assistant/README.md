@@ -1,22 +1,22 @@
 # Telegram Work Assistant
 
-Userbot для Telegram на базе Telethon. Он просматривает диалоги, находит сообщения, на которые нужно ответить, выделяет задачи, ведет dashboard в служебном чате и умеет напоминать о зависших задачах.
+A Telegram userbot built on Telethon. It scans your dialogs, finds messages that need a reply, extracts tasks, keeps a dashboard in a service chat, and reminds you about stale tasks.
 
-AI-анализ опциональный. Если `USE_AI=false` или не задан ни один ключ провайдера, бот работает через встроенную fallback-логику.
+AI analysis is optional. If `USE_AI=false` or no provider key is set, the bot uses its built-in fallback logic.
 
-## Возможности
+## Features
 
-- сканирование входящих сообщений и диалогов;
-- список pending-чатов, где нужен ответ;
-- отдельный список найденных задач;
-- служебный чат с dashboard;
-- команды для статистики, ручного скана и закрытия задач;
-- fallback-цепочка LLM-провайдеров: NVIDIA NIM, OpenRouter, OpenAI;
-- режим `--dry-run` без записи состояния на диск.
+- Scanning of incoming messages and dialogs
+- A list of pending chats that need a reply
+- A separate list of extracted tasks
+- A service chat with the dashboard
+- Commands for stats, manual scans and closing tasks
+- LLM provider fallback chain: NVIDIA NIM, OpenRouter, OpenAI
+- `--dry-run` mode that does not write state to disk
 
-## Установка
+## Installation
 
-Нужен Python 3.10+.
+Requires Python 3.10+.
 
 ```bash
 python -m venv .venv
@@ -24,11 +24,11 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Настройка
+## Configuration
 
-Создайте файл `.env` рядом с `bot.py`.
+Create a `.env` file next to `bot.py`.
 
-Минимальная конфигурация:
+Minimal configuration:
 
 ```env
 API_ID=123456
@@ -37,15 +37,15 @@ SESSION=my_session
 USE_AI=false
 ```
 
-`API_ID` и `API_HASH` можно получить в Telegram API: `my.telegram.org`.
+Get `API_ID` and `API_HASH` at `my.telegram.org`.
 
-Опциональные настройки:
+Optional settings:
 
 ```env
-# Служебный чат
+# Service chat
 SERVICE_CHAT_TITLE=🤖 Work Assistant
 
-# Сканирование
+# Scanning
 DIALOGS_LIMIT=200
 RESCAN_INTERVAL=300
 MAX_AI_CALLS_PER_RUN=50
@@ -70,35 +70,35 @@ OPENAI_KEY=your_openai_key
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-## Запуск
+## Running
 
 ```bash
 python bot.py
 ```
 
-Первый запуск попросит авторизоваться в Telegram. После входа Telethon создаст session-файл, имя которого задается переменной `SESSION`.
+On the first run you will be asked to log in to Telegram. After login, Telethon creates a session file named by the `SESSION` variable.
 
-Проверочный запуск без записи state-файлов:
+Dry run, which does not write state files:
 
 ```bash
 python bot.py --dry-run
 ```
 
-## Команды
+## Commands
 
-Команды пишутся исходящими сообщениями в Telegram.
+Send these as outgoing messages in Telegram.
 
 ```text
-/stats              показать статистику
-/done <имя>         убрать чат из pending по части имени
-/clear              очистить весь pending-список
-/scan               запустить ручное пересканирование
-/tasks              показать найденные задачи
-/taskdone <номер>   удалить задачу из списка
-/providers          показать активную LLM fallback-цепочку
+/stats              show statistics
+/done <name>        remove a chat from pending by part of its name
+/clear              clear the whole pending list
+/scan               run a manual rescan
+/tasks              show extracted tasks
+/taskdone <number>  remove a task from the list
+/providers          show the active LLM fallback chain
 ```
 
-Чтобы закрыть задачу из уведомления, ответьте на сообщение бота:
+To close a task from a notification, reply to the bot's message:
 
 ```text
 done
@@ -107,21 +107,21 @@ done 2
 сделано 3
 ```
 
-## Файлы состояния
+## State files
 
-Бот создает рабочие файлы рядом со скриптом:
+The bot creates these working files next to the script:
 
-- `state.json` - pending-чаты и задачи;
-- `state.json.bak` - резервная копия состояния;
-- `processed_msgs.json` - обработанные сообщения;
-- `task_notifications.json` - связи уведомлений с задачами;
-- `dashboard_msg_id.txt` - id сообщения dashboard;
-- `<SESSION>.session` - Telegram session-файл.
+- `state.json`: pending chats and tasks
+- `state.json.bak`: backup of the state
+- `processed_msgs.json`: processed messages
+- `task_notifications.json`: links between notifications and tasks
+- `dashboard_msg_id.txt`: ID of the dashboard message
+- `<SESSION>.session`: Telegram session file
 
-Эти файлы не стоит коммитить в публичный репозиторий.
+Do not commit these files to a public repository.
 
-## Приватность
+## Privacy
 
-По логике проекта текст сообщений анализируется в памяти. В файлы состояния сохраняются только метаданные: id чата, id сообщения, название чата, приоритет, timestamp и краткое описание задачи.
+By design, message text is analyzed in memory. Only metadata is saved to state files: chat ID, message ID, chat name, priority, timestamp and a short task description.
 
-Если включен `USE_AI=true`, текст сообщений отправляется выбранному LLM-провайдеру для анализа. Используйте этот режим только если вас устраивают правила обработки данных выбранного провайдера.
+If `USE_AI=true`, message text is sent to the selected LLM provider for analysis. Use this mode only if you accept that provider's data handling rules.

@@ -1,44 +1,44 @@
 # Personal Slack Work Assistant
 
-Персональный Slack-агент для одного пользователя. Агент читает доступные тебе Slack-каналы и личные сообщения, выделяет рабочие сущности через эвристики и LLM, сохраняет состояние в PostgreSQL и пишет уведомления в отдельный Slack-канал.
+A personal Slack agent for one user. It reads the Slack channels and direct messages you have access to, finds work items using heuristics and an LLM, stores its state in PostgreSQL, and posts notifications to a separate Slack channel.
 
-Агент умеет отслеживать:
+The agent can track:
 
-- задачи, явно адресованные тебе;
-- вопросы, на которые от тебя ждут ответ;
-- решения, риски и блокеры;
-- напоминания и дедлайны;
-- задачи, которые, судя по твоему ответу в треде, уже выполнены;
-- устаревшие задачи, которые долго висят открытыми.
+- tasks addressed to you explicitly;
+- questions waiting for your answer;
+- decisions, risks and blockers;
+- reminders and deadlines;
+- tasks that a thread reply suggests are already done;
+- stale tasks that have been open for a long time.
 
-## Структура проекта
+## Project structure
 
 ```text
-slack_assistant.py  # основной polling-цикл, Slack API, уведомления, команды
-llm.py              # вызовы OpenRouter/OpenAI и парсинг JSON-ответов
-db.py               # хранилище состояния в PostgreSQL через asyncpg
-state.py            # старое файловое хранилище, оставлено как совместимый API
-schema.sql          # схема PostgreSQL для состояния агента
-requirements.txt    # Python-зависимости
-.env                # локальные секреты и настройки, не коммитить
+slack_assistant.py  # main polling loop, Slack API, notifications, commands
+llm.py              # OpenRouter/OpenAI calls and JSON response parsing
+db.py               # state storage in PostgreSQL via asyncpg
+state.py            # legacy file storage, kept as a compatible API
+schema.sql          # PostgreSQL schema for the agent state
+requirements.txt    # Python dependencies
+.env                # local secrets and settings, do not commit
 ```
 
-В текущей версии основной файл импортирует `db.py`:
+The main file imports `db.py`:
 
 ```python
 import db as st
 ```
 
-Поэтому рабочее хранилище агента - PostgreSQL, а не `state.json`.
+So the agent's working storage is PostgreSQL, not `state.json`.
 
-## Требования
+## Requirements
 
-- Python 3.10 или новее.
-- PostgreSQL с созданной базой данных.
-- Slack App с user token и bot token.
-- Хотя бы один LLM-ключ: `OPENROUTER_API_KEY` или `OPENAI_API_KEY`. Без LLM агент продолжит работать, но будет опираться только на эвристики и будет менее точным.
+- Python 3.10 or newer.
+- PostgreSQL with a database created.
+- A Slack app with a user token and a bot token.
+- At least one LLM key: `OPENROUTER_API_KEY` or `OPENAI_API_KEY`. Without an LLM, the agent keeps running but relies only on heuristics and is less accurate.
 
-## Установка
+## Installation
 
 ```bash
 python -m venv .venv
@@ -46,7 +46,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Создай файл `.env` в корне проекта и заполни настройки. Пример:
+Create a `.env` file in the project root and fill in the settings. Example:
 
 ```env
 SLACK_USER_TOKEN=xoxp-...
@@ -76,57 +76,57 @@ EOD_MAX_TOTAL_MESSAGES=400
 CLOSE_REACTION_EMOJI=white_check_mark
 ```
 
-## Подготовка PostgreSQL
+## Setting up PostgreSQL
 
-Создай базу данных, указанную в `PGDATABASE`, и примени схему:
+Create the database named in `PGDATABASE` and apply the schema:
 
 ```bash
 psql -U postgres -d assistant_db -f schema.sql
 ```
 
-Если в одной базе нужно держать нескольких людей отдельно, используй разные PostgreSQL schemas. Например, для второго пользователя:
+To keep several people separate in one database, use different PostgreSQL schemas. For example, for a second user:
 
 ```bash
 python scripts/create_pg_schema.py assistant_other_user
 ```
 
-Если удобнее через `psql`, эквивалент:
+Equivalent with `psql`:
 
 ```bash
 psql -U postgres -d assistant_db -c "CREATE SCHEMA IF NOT EXISTS assistant_other_user;"
 psql -U postgres -d assistant_db -c "SET search_path TO assistant_other_user;" -f schema.sql
 ```
 
-И в `.env` для запуска агента этого пользователя:
+And in the `.env` of that user's agent:
 
 ```env
 PGSCHEMA=assistant_other_user
 ```
 
-Схема создает таблицы:
+The schema creates these tables:
 
-- `meta` - глобальные курсоры, timestamp последнего polling-цикла и timestamp dashboard-сообщения;
-- `cursors` - последний прочитанный Slack timestamp по каждому каналу;
-- `channels` - краткая память по каналам;
-- `threads` - память по Slack-тредам;
-- `entities` - задачи, вопросы, решения, риски и напоминания.
+- `meta`: global cursors, the timestamp of the last polling cycle, and the timestamp of the dashboard message;
+- `cursors`: the last read Slack timestamp for each channel;
+- `channels`: short per-channel memory;
+- `threads`: per-thread memory;
+- `entities`: tasks, questions, decisions, risks and reminders.
 
-## Настройка Slack App
+## Setting up the Slack app
 
-Открой https://api.slack.com/apps и создай приложение через `Create New App -> From scratch`.
+Open https://api.slack.com/apps and create an app with `Create New App -> From scratch`.
 
 ### Bot Token Scopes
 
-Для bot token нужны права на отправку и обновление сообщений:
+The bot token needs permission to send and update messages:
 
 - `chat:write`
 - `im:write`
 
-После установки приложения скопируй `Bot User OAuth Token` в `SLACK_BOT_TOKEN`.
+After installing the app, copy the `Bot User OAuth Token` into `SLACK_BOT_TOKEN`.
 
 ### User Token Scopes
 
-User token используется для чтения каналов, личных сообщений, пользователей и реакций:
+The user token is used to read channels, direct messages, users and reactions:
 
 - `channels:read`
 - `channels:history`
@@ -139,46 +139,46 @@ User token используется для чтения каналов, личн
 - `users:read`
 - `reactions:read`
 
-После установки приложения скопируй `User OAuth Token` в `SLACK_USER_TOKEN`. В коде ожидается user token формата `xoxp-...`.
+After installing the app, copy the `User OAuth Token` into `SLACK_USER_TOKEN`. The code expects a user token in the format `xoxp-...`.
 
-### Канал уведомлений
+### Notification channel
 
-Создай отдельный канал, например `#work-assistant`, добавь туда бота и укажи ID канала в `ASSISTANT_CHANNEL_ID`.
+Create a separate channel, for example `#work-assistant`, add the bot to it, and put the channel ID into `ASSISTANT_CHANNEL_ID`.
 
-ID канала можно взять из ссылки Slack: часть после `/archives/`, например `C1234567890`.
+You can get the channel ID from a Slack link: the part after `/archives/`, for example `C1234567890`.
 
-## Запуск
+## Running
 
 ```bash
 python slack_assistant.py
 ```
 
-При старте агент:
+On startup, the agent:
 
-1. Проверяет `SLACK_USER_TOKEN` через `auth_test`.
-2. Загружает состояние из PostgreSQL.
-3. Получает список каналов и DM, где доступен пользователь.
-4. Читает новые сообщения начиная с сохраненных курсоров.
-5. Буферизует кандидатов на задачи/вопросы/риски.
-6. Отправляет батчи в LLM.
-7. Сохраняет найденные сущности в PostgreSQL.
-8. Обновляет dashboard в `ASSISTANT_CHANNEL_ID`.
+1. Checks `SLACK_USER_TOKEN` with `auth_test`.
+2. Loads the state from PostgreSQL.
+3. Gets the list of channels and DMs the user can access.
+4. Reads new messages from the saved cursors.
+5. Buffers candidates for tasks, questions and risks.
+6. Sends batches to the LLM.
+7. Saves the found entities to PostgreSQL.
+8. Updates the dashboard in `ASSISTANT_CHANNEL_ID`.
 
-## Как агент выбирает каналы
+## How the agent chooses channels
 
-По умолчанию агент сканирует все public/private каналы, IM и MPIM, где состоит пользователь или которые доступны user token.
+By default, the agent scans all public and private channels, IMs and MPIMs that the user is a member of or that the user token can access.
 
-Чтобы ограничить список обычных каналов, задай `ALLOWED_CHANNELS`:
+To limit regular channels, set `ALLOWED_CHANNELS`:
 
 ```env
 ALLOWED_CHANNELS=team-backend,C1234567890
 ```
 
-Можно указывать имена каналов или Slack ID через запятую. Личные сообщения проходят независимо от `ALLOWED_CHANNELS`.
+You can list channel names or Slack IDs, separated by commas. Direct messages are processed regardless of `ALLOWED_CHANNELS`.
 
-## Команды в Slack
+## Commands in Slack
 
-Команды пишутся обычным сообщением от твоего пользователя в канал `ASSISTANT_CHANNEL_ID`. Slash-команды не настраиваются.
+Send commands as a normal message from your user in the `ASSISTANT_CHANNEL_ID` channel. Slash commands are not configured.
 
 ```text
 done ID
@@ -188,14 +188,14 @@ close ID
 готово ID
 ```
 
-Закрывает одну или несколько сущностей. Можно передавать полный ID или уникальную часть ID.
+Closes one or more entities. You can pass the full ID or a unique part of it.
 
 ```text
 keep ID
 оставить ID
 ```
 
-Возвращает задачу из `probably_done` в `open`.
+Moves a task from `probably_done` back to `open`.
 
 ```text
 list
@@ -206,7 +206,7 @@ list reminder
 задачи
 ```
 
-Показывает открытые элементы.
+Shows open items.
 
 ```text
 help
@@ -214,69 +214,69 @@ help
 ?
 ```
 
-Показывает краткую подсказку по командам.
+Shows a short list of commands.
 
-Также задачу можно закрыть реакцией: поставь `✅` на уведомление агента. Эмодзи настраивается через `CLOSE_REACTION_EMOJI`; по умолчанию используется Slack-имя `white_check_mark`.
+You can also close a task with a reaction: add `✅` to the agent's notification. The emoji is configurable with `CLOSE_REACTION_EMOJI`; the default is the Slack name `white_check_mark`.
 
 ## LLM fallback
 
-`llm.py` сначала пробует OpenRouter, затем OpenAI:
+`llm.py` tries OpenRouter first, then OpenAI:
 
-1. `OPENROUTER_API_KEY` -> `https://openrouter.ai/api/v1/chat/completions`, модель `openrouter/free`.
-2. `OPENAI_API_KEY` -> `https://api.openai.com/v1/chat/completions`, модель `gpt-4o-mini`.
+1. `OPENROUTER_API_KEY` -> `https://openrouter.ai/api/v1/chat/completions`, model `openrouter/free`.
+2. `OPENAI_API_KEY` -> `https://api.openai.com/v1/chat/completions`, model `gpt-4o-mini`.
 
-Если оба провайдера недоступны, агент логирует fallback и использует эвристики для сообщений с высокой уверенностью.
+If both providers are unavailable, the agent logs the fallback and uses heuristics for high-confidence messages.
 
-## Основные настройки
+## Main settings
 
-| Переменная | По умолчанию | Назначение |
+| Variable | Default | Purpose |
 |---|---:|---|
-| `SLACK_USER_TOKEN` | пусто | User OAuth Token `xoxp-...` для чтения Slack |
-| `SLACK_BOT_TOKEN` | пусто | Bot token `xoxb-...` для уведомлений |
-| `MY_SLACK_USER_ID` | пусто | Slack ID пользователя, для которого работает агент |
-| `ASSISTANT_CHANNEL_ID` | пусто | Канал для dashboard, уведомлений и команд |
-| `PGHOST` | `localhost` | Хост PostgreSQL |
-| `PGPORT` | `5432` | Порт PostgreSQL |
-| `PGDATABASE` | `assistant_db` | Имя базы данных |
-| `PGUSER` | пусто | Пользователь PostgreSQL |
-| `PGPASSWORD` | пусто | Пароль PostgreSQL |
-| `PGSCHEMA` | `public` | PostgreSQL schema с таблицами конкретного пользователя |
-| `POLL_INTERVAL` | `300` | Пауза между polling-циклами, секунды |
-| `IGNORE_BEFORE_DAYS` | `30` | Не читать очень старые сообщения при первом проходе |
-| `DISPLAY_TZ_OFFSET` | `5` | Смещение локального времени для dashboard и EOD |
-| `ALLOWED_CHANNELS` | пусто | Allowlist каналов по имени или ID |
-| `MAX_LLM_BATCH` | `25` | Максимум сообщений в одном LLM-батче |
-| `EOD_DIGEST_HOUR_START` | `17` | Начало окна вечернего дайджеста |
-| `EOD_DIGEST_HOUR_END` | `19` | Конец окна вечернего дайджеста |
-| `EOD_MAX_MESSAGES_PER_CHANNEL` | `40` | Лимит сообщений на канал для EOD |
-| `EOD_MAX_TOTAL_MESSAGES` | `400` | Общий лимит сообщений для EOD |
-| `CLOSE_REACTION_EMOJI` | `white_check_mark` | Slack-имя реакции для закрытия |
-| `OPENROUTER_API_KEY` | пусто | Основной LLM-провайдер |
-| `OPENAI_API_KEY` | пусто | Fallback LLM-провайдер |
+| `SLACK_USER_TOKEN` | empty | User OAuth Token `xoxp-...` for reading Slack |
+| `SLACK_BOT_TOKEN` | empty | Bot token `xoxb-...` for notifications |
+| `MY_SLACK_USER_ID` | empty | Slack ID of the user the agent works for |
+| `ASSISTANT_CHANNEL_ID` | empty | Channel for the dashboard, notifications and commands |
+| `PGHOST` | `localhost` | PostgreSQL host |
+| `PGPORT` | `5432` | PostgreSQL port |
+| `PGDATABASE` | `assistant_db` | Database name |
+| `PGUSER` | empty | PostgreSQL user |
+| `PGPASSWORD` | empty | PostgreSQL password |
+| `PGSCHEMA` | `public` | PostgreSQL schema with the tables of a specific user |
+| `POLL_INTERVAL` | `300` | Pause between polling cycles, in seconds |
+| `IGNORE_BEFORE_DAYS` | `30` | Do not read very old messages on the first pass |
+| `DISPLAY_TZ_OFFSET` | `5` | Local time offset for the dashboard and the end-of-day digest |
+| `ALLOWED_CHANNELS` | empty | Allowlist of channels by name or ID |
+| `MAX_LLM_BATCH` | `25` | Maximum messages in one LLM batch |
+| `EOD_DIGEST_HOUR_START` | `17` | Start of the evening digest window |
+| `EOD_DIGEST_HOUR_END` | `19` | End of the evening digest window |
+| `EOD_MAX_MESSAGES_PER_CHANNEL` | `40` | Message limit per channel for the end-of-day digest |
+| `EOD_MAX_TOTAL_MESSAGES` | `400` | Total message limit for the end-of-day digest |
+| `CLOSE_REACTION_EMOJI` | `white_check_mark` | Slack reaction name for closing |
+| `OPENROUTER_API_KEY` | empty | Main LLM provider |
+| `OPENAI_API_KEY` | empty | Fallback LLM provider |
 
-## Логика обработки
+## Processing logic
 
 ```text
 Slack polling
-  -> фильтрация системных сообщений и сообщений от ботов
-  -> эвристическая классификация SKIP / MAYBE / FORCE
-  -> буфер кандидатов
-  -> LLM-анализ батча
-  -> валидация JSON
-  -> дедупликация открытых сущностей
-  -> запись в PostgreSQL
-  -> уведомление и обновление dashboard
+  -> filter out system messages and bot messages
+  -> heuristic classification SKIP / MAYBE / FORCE
+  -> candidate buffer
+  -> LLM analysis of the batch
+  -> JSON validation
+  -> deduplication of open entities
+  -> write to PostgreSQL
+  -> notification and dashboard update
 ```
 
-Для сообщений, где тебя явно упомянули, агент чаще выбирает `FORCE`. Для DM используется более строгая логика: агент пытается отсечь smalltalk, риторические вопросы и общие рассуждения.
+For messages where you are mentioned explicitly, the agent is more likely to choose `FORCE`. For DMs it uses stricter logic and tries to filter out small talk, rhetorical questions and general discussion.
 
-## Статусы сущностей
+## Entity statuses
 
-- `open` - активная сущность;
-- `probably_done` - агент увидел в треде сигнал выполнения, но ждет подтверждения;
-- `closed` - закрыто вручную, реакцией или логикой агента.
+- `open`: an active entity;
+- `probably_done`: the agent saw a completion signal in the thread but is waiting for confirmation;
+- `closed`: closed manually, by reaction, or by the agent's logic.
 
-Типы сущностей:
+Entity types:
 
 - `task`
 - `question`
@@ -284,18 +284,18 @@ Slack polling
 - `risk`
 - `reminder`
 
-## Проверка установки
+## Installation check
 
-Минимальная проверка без запуска агента:
+A minimal check without starting the agent:
 
 ```bash
 python -m py_compile slack_assistant.py llm.py db.py state.py
 ```
 
-Если зависимости установлены и PostgreSQL доступен, запусти:
+If the dependencies are installed and PostgreSQL is reachable, start it:
 
 ```bash
 python slack_assistant.py
 ```
 
-В логах должно появиться сообщение об успешной Slack-аутентификации и создании пула PostgreSQL.
+The logs should show a successful Slack authentication and the creation of a PostgreSQL pool.
