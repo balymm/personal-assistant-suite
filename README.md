@@ -1,25 +1,38 @@
 # Personal Assistant Suite
 
-Набор личных ассистентов для мессенджеров и Slack. Каждый сервис лежит в своей папке и запускается отдельно, а общая база Postgres связывает их между собой.
+A set of personal assistants that read your Telegram and Slack messages, decide which of them are tasks, and collect those tasks in one dashboard. You can close a task from the dashboard, or by reacting in Slack.
 
-## Состав
+## How it works
 
-| Папка | Что делает | Подробнее |
+1. **Read.** The Telegram and Slack services read the chats and channels you point them at. Slack uses your user token, Telegram uses your own session.
+2. **Filter.** Each new message goes to an LLM (OpenRouter or OpenAI, with NVIDIA NIM as an option). It decides whether the message is a task, gives it a priority from 1 to 5 and a short reason. Messages that are not tasks are skipped. Without an LLM key, the services still run and fall back to a simple rule.
+3. **Store.** Tasks go into one shared Postgres database. Telegram and Slack write to the same tables.
+4. **Show.** The dashboard reads the database through its FastAPI backend and shows open tasks, the pending queue, and the archive.
+5. **Close.** You can close a task on the dashboard. The Telegram service picks the command up from the database within about 15 to 30 seconds and closes the task. In Slack, reacting to a message with the close emoji (`white_check_mark` by default) closes the task. Closing marks a task as done; it does not delete it from the database.
+
+## Components
+
+| Folder | What it does | Details |
 |---|---|---|
-| `telegram_assistant/` | Telegram-ассистент: читает чаты, выделяет задачи и пишет их в базу | [README](telegram_assistant/README.md) |
-| `slack_bot/` | Slack-ассистент: тот же принцип для каналов и ЛС в Slack | [README](slack_bot/README.md) |
-| `dashboard/` | Веб-дашборд: `backend/` (FastAPI) и `frontend/` (Vite + React) | [README](dashboard/README.md) |
-| `telegram_manager/` | Telegram-бот для управления задачами | [README](telegram_manager/README.md) |
+| [`telegram_assistant/`](telegram_assistant/README.md) | Reads Telegram chats, classifies messages, writes tasks to Postgres | Telegram user session, LLM filter |
+| [`slack_bot/`](slack_bot/README.md) | Reads Slack channels and DMs, classifies messages, tracks threads and reactions | Slack user token and bot token |
+| [`dashboard/`](dashboard/README.md) | Web dashboard: `backend/` (FastAPI) and `frontend/` (Vite + React) | Reads Postgres, sends close commands |
+| [`telegram_manager/`](telegram_manager/README.md) | Telegram bot for managing tasks | Works on its own |
 
-## Как связаны сервисы
+## Setup
 
+1. Create a Postgres database and set the `PG*` variables.
+2. Copy `.env.example` to `.env` and fill in the values. Do not commit `.env`.
+3. Start the services you need. Each folder's README has its own run steps.
 
-Чтобы всё работало вместе, нужна одна база Postgres и одна схема, которую задают переменными `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSCHEMA`.
+Every service reads its settings from environment variables. See `.env.example` for the full list.
 
-## Важно про личные данные
+## Privacy and security
 
-Ассистенты читают сообщения от твоего имени: Slack user token (`xoxp-...`) открывает твои каналы и ЛС, а Telegram-сессия видит твои чаты. Запускай их только на своём аккаунте и никому не передавай файлы сессий и токены. Не коммить `.env`, `*.session` и файлы состояния, всё это уже исключено в `.gitignore`.
+These assistants act as you. The Slack user token can read your channels and DMs, and the Telegram session can read your chats. Run them only on your own accounts, and never share your `.env`, `*.session` files, or state files. `.gitignore` already excludes them, but check before every push.
 
-## Статус
+The LLM sees the text of the messages it classifies. If that matters for your chats, pick a provider you trust or run a local model.
 
-Код собран из отдельных репозиториев. Имена и роли из рабочих процессов пока встроены в тексты ботов и будут вынесены в настройки.
+## Status
+
+This project is a personal tool, not a hosted service. Some names and workflow details from its original setup are still in the code and will be made configurable.
